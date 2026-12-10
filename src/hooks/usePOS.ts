@@ -174,7 +174,7 @@ export function usePOS() {
       montantTVA: totaux.montantTVA,
       remiseGlobale,
       total: totaux.total,
-      modePaiement: (typePaiement.refe || typePaiement.libelle || 'autre') as ModePaiement,
+      modePaiement: (typePaiement.designation || 'autre') as ModePaiement,
       montantRecu,
       monnaieRendue: montantRecu ? montantRecu - totaux.total : undefined,
       statut: 'completee',

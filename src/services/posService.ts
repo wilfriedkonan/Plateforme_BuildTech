@@ -147,6 +147,7 @@ export interface PosApiResponse {
   data?: any;
   facture?: PosFacture;
   factures?: PosFacture[];
+  details?: PosFactureDetail[];
 }
 
 export interface PosStatistiquesJour {
@@ -179,7 +180,11 @@ const posService = {
   async getFactureById(id: string): Promise<PosFacture | null> {
     try {
       const response = await apiClient.get<PosApiResponse>(`/Pos/factures/${id}`);
-      return response.data.facture || response.data.data || null;
+      const facture: PosFacture | null = response.data.facture || response.data.data || null;
+      if (!facture) return null;
+      // L'API renvoie les articles à la racine : facture.details arrive vide
+      const details = response.data.details?.length ? response.data.details : facture.details;
+      return { ...facture, details };
     } catch (error: any) {
       console.error('[posService] Error fetching facture by ID:', error);
       throw error;

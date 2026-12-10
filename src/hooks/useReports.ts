@@ -16,6 +16,7 @@ interface RapportVentes {
   totalGeneral: number;
   devise: string;
   lignes: Array<{
+    id: string ;
     date: string;
     numeroFacture: string;
     designation: string;

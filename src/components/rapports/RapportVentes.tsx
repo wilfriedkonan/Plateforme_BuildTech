@@ -1,7 +1,8 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Download, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useReports } from '../../hooks/useReports';
+import DetailFacturePanel from './DetailFacturePanel';
 
 interface RapportVentesProps {
   onDownload?: (loading: boolean) => void;
@@ -17,6 +18,12 @@ const RapportVentes: React.FC<RapportVentesProps> = ({ onDownload }) => {
   const [dateFin, setDateFin] = useState<Date>(new Date());
   const [page, setPage] = useState(1);
   const [downloadingPDF, setDownloadingPDF] = useState(false);
+  const [factureSelectionnee, setFactureSelectionnee] = useState<{
+    id: string;
+    numeroFacture: string;
+    date: string;
+  } | null>(null);
+  const fermerDetail = useCallback(() => setFactureSelectionnee(null), []);
 
   const chargerRapport = async () => {
     const data = await getRapportVentes(dateDebut, dateFin, page);
@@ -141,9 +148,18 @@ const RapportVentes: React.FC<RapportVentesProps> = ({ onDownload }) => {
             </thead>
             <tbody>
               {rapport?.lignes.map((ligne: any, idx: number) => (
-                <tr key={idx} className="border-b border-gray-200 hover:bg-gray-50">
+                <tr
+                  key={idx}
+                  onClick={() => setFactureSelectionnee(ligne)}
+                  className="border-b border-gray-200 hover:bg-gray-50 cursor-pointer"
+                >
                   <td className="px-4 py-3 text-sm text-gray-900">{formatDate(ligne.date)}</td>
-                  <td className="px-4 py-3 text-sm font-medium text-gray-900">{ligne.numeroFacture}</td>
+                  <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                    {/* Bouton : accès au détail au clavier (le clic remonte à la ligne) */}
+                    <button type="button" className="text-blue-600 hover:underline whitespace-nowrap">
+                      {ligne.numeroFacture}
+                    </button>
+                  </td>
                   <td className="px-4 py-3 text-sm text-gray-600">{ligne.designation}</td>
                   <td className="px-4 py-3 text-sm text-gray-500">{ligne.nomUtilisateur ?? '—'}</td>
                   <td className="px-4 py-3 text-sm font-semibold text-right text-gray-900">
@@ -188,6 +204,16 @@ const RapportVentes: React.FC<RapportVentesProps> = ({ onDownload }) => {
           </div>
         )}
       </div>
+
+      {factureSelectionnee && (
+        <DetailFacturePanel
+          key={factureSelectionnee.id}
+          idFacture={factureSelectionnee.id}
+          numeroFacture={factureSelectionnee.numeroFacture}
+          date={factureSelectionnee.date}
+          onClose={fermerDetail}
+        />
+      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">

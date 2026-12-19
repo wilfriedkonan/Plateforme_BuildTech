@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Utilisateur } from "../../../../lib/mock/utilisateurs";
+import { Utilisateur } from "../../../lib/mock/utilisateurs";
 import {
   Modal, BadgeCode, BtnSecondary, BtnDanger
 } from "../../../ui/shared";

@@ -16,6 +16,7 @@ import DashboardNavbar from './components/layout/DashboardNavbar';
 import type { CatalogueSource } from './hooks/usePublicCatalogue';
 import { useAuth } from './hooks/useAuth';
 import { authService } from './services/authService';
+import { hasFullAccess, isTabAllowed } from './lib/tabAccess';
 
 export interface User {
   id: string;
@@ -73,6 +74,8 @@ function App() {
   const [pendingPlan, setPendingPlan] = useState<{app: string, plan: string, idPlan: string} | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  // null = rôle pas encore chargé
+  const [fullAccess, setFullAccess] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'reports' | 'articles' | 'administration' | 'pos' | 'achat' | 'client' | 'catalogue'>('overview');
 
   // Vérifier la session auprès du serveur (branche principale uniquement)
@@ -106,6 +109,23 @@ function App() {
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Rôle de la session : Owner / Manager = tout le menu, les autres = POS et Catalogue
+  React.useEffect(() => {
+    if (!isAuthenticated) { setFullAccess(null); return; }
+    let cancelled = false;
+    authService.getSession().then(session => {
+      if (cancelled) return;
+      setFullAccess(hasFullAccess(session?.role, session?.isSuperAdmin));
+    });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, currentUser?.id]);
+
+  // Redirige vers Catalogue si l'onglet actif n'est pas autorisé.
+  // (Pas vers POS : sa modale se rouvrirait à chaque fermeture, qui renvoie vers 'overview'.)
+  React.useEffect(() => {
+    if (fullAccess !== null && !isTabAllowed(activeTab, fullAccess)) setActiveTab('catalogue');
+  }, [fullAccess, activeTab]);
 
   // Sauvegarder l'onglet actif quand il change (données d'affichage non-sensibles)
   React.useEffect(() => {
@@ -235,8 +255,11 @@ function App() {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onLogout={handleLogout}
+          fullAccess={fullAccess === true}
         />
-        <Dashboard user={currentUser} activeTab={activeTab} onTabChange={setActiveTab} />
+        {fullAccess !== null && (
+          <Dashboard user={currentUser} activeTab={activeTab} onTabChange={setActiveTab} />
+        )}
       </div>
     );
   }

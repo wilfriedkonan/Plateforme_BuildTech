@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Utilisateur } from "../../../../lib/mock/utilisateurs";
+import { Utilisateur } from "../../../lib/mock/utilisateurs";
 import { RoleDto } from "../../../../services/roleService";
 import {
   Modal, FormInput, FormSelect,
@@ -27,10 +27,9 @@ interface FormErrors {
 }
 
 const PWD_RULES = [
-  { test: (v: string) => v.length >= 8,                           label: "8 caractères minimum" },
-  { test: (v: string) => /[A-Z]/.test(v) && /[a-z]/.test(v),     label: "Une majuscule et une minuscule" },
-  { test: (v: string) => /\d/.test(v),                            label: "Un chiffre" },
-  { test: (v: string) => /[^A-Za-z0-9]/.test(v),                 label: "Un caractère spécial" },
+  { test: (v: string) => v.length >= 10,   label: "10 caractères minimum" },
+  { test: (v: string) => /[A-Za-z]/.test(v), label: "Au moins une lettre" },
+  { test: (v: string) => /\d/.test(v),       label: "Au moins un chiffre" },
 ];
 
 function PasswordInput({
@@ -113,9 +112,7 @@ export default function UtilisateurForm({
       e.prenom = "Le prénom doit contenir au moins 2 caractères.";
     if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
       e.email = "Adresse email invalide.";
-    if (!form.telephone.trim())
-      e.telephone = "Le téléphone est obligatoire.";
-    else {
+    if (form.telephone.trim()) {
       const digits = form.telephone.replace(/\D/g, '');
       if (digits.length < 8 || digits.length > 15)
         e.telephone = "Le numéro doit contenir entre 8 et 15 chiffres (indicatif inclus).";
@@ -149,7 +146,7 @@ export default function UtilisateurForm({
     onSave({
       ...(isEdit ? { id: utilisateur!.id, code: utilisateur!.code } : {}),
       nom: form.nom.trim(), prenom: form.prenom.trim(),
-      email: form.email.trim(), telephone: form.telephone.trim(),
+      email: form.email.trim(), telephone: form.telephone.trim() || undefined,
       statut: form.statut, idRole: form.idRole || undefined,
       password: form.password || undefined,
     });
@@ -187,7 +184,7 @@ export default function UtilisateurForm({
         <div className="grid grid-cols-2 gap-4">
           <FormInput label="Email" required type="email" placeholder="Ex : jean@exemple.com"
             value={form.email} onChange={e => set("email", e.target.value)} error={errors.email} />
-          <FormInput label="Téléphone" required type="tel" placeholder="Ex : +2250708452644"
+          <FormInput label="Téléphone" type="tel" placeholder="Ex : +2250708452644"
             value={form.telephone} onChange={e => set("telephone", e.target.value)} error={errors.telephone} />
         </div>
 

@@ -64,11 +64,8 @@ export const useUsers = () => {
     setLoading(true);
     try {
       const res = await userService.createUser(data);
-      if (res.success) {
-        await fetchUsers();
-        return res;
-      }
-      throw new Error(res.message || 'Erreur lors de la création de l\'utilisateur');
+      await fetchUsers();
+      return res;
     } catch (error: any) {
       setError(error?.response?.data?.message || error?.message || 'Erreur lors de la création de l\'utilisateur');
       throw error;

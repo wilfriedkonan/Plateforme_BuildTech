@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, BarChart3 } from 'lucide-react';
 import POSContent from './POSContent';
 import POSMobileLayout from './POSMobileLayout';
+import POSVentesJour from './POSVentesJour';
 
 interface POSModalProps {
   onClose: () => void;
@@ -12,6 +13,7 @@ const POSModal: React.FC<POSModalProps> = ({ onClose }) => {
   const [currentTime, setCurrentTime] = useState('');
   const [isVisible, setIsVisible] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [showVentesJour, setShowVentesJour] = useState(false);
 
   const panierCount = 2;
 
@@ -93,6 +95,14 @@ const POSModal: React.FC<POSModalProps> = ({ onClose }) => {
               {currentTime}
             </span>
             <button
+              onClick={() => setShowVentesJour(true)}
+              className="flex items-center gap-2 h-8 px-3 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-50 transition-colors"
+              title="Ventes du jour"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span className="max-md:hidden">Ventes du jour</span>
+            </button>
+            <button
               onClick={handleClose}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
             >
@@ -110,6 +120,8 @@ const POSModal: React.FC<POSModalProps> = ({ onClose }) => {
           </div>
         </div>
       </div>
+
+      <POSVentesJour isOpen={showVentesJour} onClose={() => setShowVentesJour(false)} />
 
       {showConfirmClose && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60">

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Zap, RefreshCw, Settings, ChevronDown, LogOut, User, CreditCard, Menu } from 'lucide-react';
 import { User as UserType } from '../../App';
 import MobileDrawer from './MobileDrawer';
+import { isTabAllowed } from '../../lib/tabAccess';
 import logo from "../assets/logo.png";
 
 interface DashboardNavbarProps {
@@ -9,14 +10,15 @@ interface DashboardNavbarProps {
   activeTab: 'overview' | 'reports' | 'articles' | 'administration' | 'pos' | 'achat' | 'client' | 'catalogue';
   onTabChange: (tab: 'overview' | 'reports' | 'articles' | 'administration' | 'pos' | 'achat' | 'client' | 'catalogue') => void;
   onLogout: () => void;
+  fullAccess: boolean;
 }
 
-const DashboardNavbar: React.FC<DashboardNavbarProps> = ({ user, activeTab, onTabChange, onLogout }) => {
+const DashboardNavbar: React.FC<DashboardNavbarProps> = ({ user, activeTab, onTabChange, onLogout, fullAccess }) => {
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const tabs = [
+  const allTabs = [
     { id: 'overview', label: 'Vue d\'ensemble', icon: '📊' },
     { id: 'reports', label: 'Rapports', icon: '📄' },
     { id: 'articles', label: 'Gestion articles', icon: '📦' },
@@ -26,6 +28,7 @@ const DashboardNavbar: React.FC<DashboardNavbarProps> = ({ user, activeTab, onTa
     { id: 'client', label: 'Client', icon: '👥' },*/
     { id: 'catalogue', label: 'Catalogue', icon: '📋' }, 
   ] as const;
+  const tabs = allTabs.filter(t => isTabAllowed(t.id, fullAccess));
 
   const getUserInitials = () => {
     const name = user.nomEntreprise || 'User';

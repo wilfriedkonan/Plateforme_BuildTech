@@ -13,7 +13,7 @@ interface UtilisateurManagerProps {
 }
 
 // Rôles autorisés à voir tous les utilisateurs
-const ROLES_ADMIN = ['owner', 'Owner', 'manager', 'Manager', 'admin', 'Admin'];
+const ROLES_ADMIN = ['owner', 'manager', 'admin', 'proprietaire', 'administrateur', 'gestionnaire'];
 
 type CurrentUserInfo = { role: string; email: string; id: string; isSuperAdmin: boolean };
 const EMPTY_USER: CurrentUserInfo = { role: '', email: '', id: '', isSuperAdmin: false };
@@ -26,8 +26,8 @@ function toUtilisateur(u: UserDto): Utilisateur {
     nom: u.nom ?? '',
     prenom: u.prenom ?? '',
     email: u.email,
-    telephone: u.telephone,
-    role: (u.roleName as Utilisateur['role']) ?? 'caissier',
+    telephone: u.telephone ?? undefined,
+    role: (u.roleName?.toLowerCase() as Utilisateur['role']) ?? 'caissier',
     statut: u.isActive ? 'actif' : 'suspendu',
     derniereConnexion: u.lastLoginAt ?? '—',
   };
@@ -53,7 +53,7 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
     });
   }, []);
 
-  const canManageAll = currentUser.isSuperAdmin || ROLES_ADMIN.includes(currentUser.role);
+  const canManageAll = currentUser.isSuperAdmin || ROLES_ADMIN.includes(currentUser.role.toLowerCase());
 
   // Les rôles non-admin ne voient que leur propre compte
   const visibleUsers = canManageAll
@@ -91,13 +91,11 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
         });
       } else {
         await createUser({
-          nom:          data.nom!,
-          prenom:       data.prenom!,
-          email:        data.email!,
-          telephone:    data.telephone,
-          password:     data.password,
-          idRole:       data.idRole,
-          idEntreprise: users[0]?.idEntreprise ?? '',
+          nom:      data.nom!,
+          prenom:   data.prenom!,
+          email:    data.email!,
+          password: data.password!,
+          idRole:   data.idRole,
         });
       }
       setIsFormOpen(false);
@@ -110,7 +108,7 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
   const handleToggleStatus = async (user: UserDto) => {
     const willActivate = !user.isActive;
     const action = willActivate ? 'Réactiver' : 'Suspendre';
-    if (!window.confirm(`${action} ${user.prenom} ${user.nom} ?`)) return;
+    if (!window.confirm(`${action} ${user.prenom ?? ''} ${user.nom ?? ''} ?`)) return;
     try {
       await updateUser(user.id, { isActive: willActivate });
     } catch (e) {
@@ -128,12 +126,13 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
   };
 
   const handleResetPassword = (user: UserDto) => {
-    alert(`Réinitialiser le mot de passe de ${user.prenom} ${user.nom} — À implémenter`);
+    alert(`Réinitialiser le mot de passe de ${user.prenom ?? ''} ${user.nom ?? ''} — À implémenter`);
   };
 
   // ── Helpers UI ──────────────────────────────────────────────────────────────
 
-  const getRoleBadge = (role = '') => {
+  const getRoleBadge = (roleName?: string | null) => {
+    const role = (roleName ?? '').toLowerCase();
     const cfg: Record<string, { label: string; cls: string }> = {
       admin:    { label: 'Admin',    cls: 'bg-gray-900 text-white'        },
       manager:  { label: 'Manager',  cls: 'bg-gray-700 text-white'        },
@@ -148,10 +147,13 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
     );
   };
 
-  const getInitials = (nom?: string, prenom?: string) =>
+  const isAdminUser = (u: UserDto) =>
+    u.roleName?.toLowerCase() === 'admin' || u.role === 'Administrateur';
+
+  const getInitials = (nom?: string | null, prenom?: string | null) =>
     (((nom ?? '')[0] ?? '') + ((prenom ?? '')[0] ?? '')).toUpperCase();
 
-  const formatDate = (iso?: string) => {
+  const formatDate = (iso?: string | null) => {
     if (!iso) return '—';
     try {
       return new Intl.DateTimeFormat('fr-FR', {
@@ -243,7 +245,7 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
                           </span>
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900">{user.prenom} {user.nom}</p>
+                          <p className="text-sm font-semibold text-gray-900">{user.prenom ?? ''} {user.nom ?? ''}</p>
                           {user.telephone && (
                             <p className="text-xs text-gray-400">{user.telephone}</p>
                           )}
@@ -295,13 +297,13 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
                             </button>
                             <button
                               className={`p-1.5 rounded transition-colors ${
-                                user.roleName === 'admin'
+                                isAdminUser(user)
                                   ? 'text-gray-200 cursor-not-allowed'
                                   : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
                               }`}
-                              onClick={() => user.roleName !== 'admin' && setDeletingUser(user)}
-                              disabled={user.roleName === 'admin'}
-                              title={user.roleName === 'admin' ? 'Impossible de supprimer un admin' : 'Supprimer'}
+                              onClick={() => !isAdminUser(user) && setDeletingUser(user)}
+                              disabled={isAdminUser(user)}
+                              title={isAdminUser(user) ? 'Impossible de supprimer un admin' : 'Supprimer'}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -324,7 +326,7 @@ const UtilisateurManager: React.FC<UtilisateurManagerProps> = ({ onRegisterNewAc
         onSave={handleSaveUser}
         utilisateur={editingUser ? toUtilisateur(editingUser) : null}
         roles={roles}
-        initialIdRole={editingUser?.idRole}
+        initialIdRole={editingUser?.idRole ?? undefined}
       />
 
       {/* Modale de suppression */}
